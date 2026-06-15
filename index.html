@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Telegram Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --surface: #1a1e2f;
+      --text: #f3f4ff;
+      --muted: #9aa3c7;
+      --accent: #4f8cff;
+      --ok: #57d68d;
+      --warn: #f6c433;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 10% 10%, #1f2b4d 0%, transparent 60%),
+                  radial-gradient(900px 500px at 90% 0%, #2a2340 0%, transparent 60%),
+                  var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #222940;
+      color: var(--muted);
+    }
+    section {
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .event {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 10px 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .event:last-child { border-bottom: none; }
+    .time {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .title { font-size: 14px; }
+    .meta {
+      grid-column: 2;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    a.link { color: #a5c0ff; text-decoration: none; border-bottom: 1px dotted rgba(165,192,255,0.35); }
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .task:last-child { border-bottom: none; }
+    .task input[type=checkbox] { accent-color: var(--ok); width: 18px; height: 18px; }
+    .task .label { font-size: 14px; }
+    footer {
+      margin-top: 8px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Riepilogo</h1>
+      <div class="badge" id="tz">Lisbona</div>
+    </header>
+
+    <section>
+      <h2>Appuntamenti</h2>
+      <div id="events"></div>
+    </section>
+
+    <section>
+      <h2>Task</h2>
+      <div id="tasks"></div>
+    </section>
+
+    <footer id="footer"></footer>
+  </div>
+
+  <script>
+    const EVENTS = [
+      { start: '09:30', end: '10:15', title: 'Kickoff Meeting Andrea/Ilaria Gabrieli', link: 'https://meet.google.com/ica-fkpi-nvg' },
+      { start: '11:00', end: '12:00', title: 'Call KPI audisio' },
+      { start: '12:30', end: '13:30', title: 'Pranzo' },
+      { start: '13:00', end: '13:25', title: 'ProfitOs Triage — Ambitioned / Manuele De Grandis', link: 'https://meet.google.com/hbe-ejou-meb' },
+      { start: '13:30', end: '15:30', title: 'Investitore efficace' },
+      { start: '15:30', end: '16:00', title: 'Call Check Andrea / Guido Favro', link: 'https://meet.google.com/ior-pwtm-xhj' }
+    ];
+    const TASKS = [
+      { id: 't1', text: 'rispondere email iaia', done: false }
+    ];
+
+    function renderEvents() {
+      const el = document.getElementById('events');
+      el.innerHTML = '';
+      EVENTS.forEach(ev => {
+        const hasLink = !!ev.link;
+        el.innerHTML += `
+          <div class="event">
+            <div class="time">${escapeHtml(ev.start)}<br/><span style="color:var(--muted)">${escapeHtml(ev.end)}</span></div>
+            <div>
+              <div class="title">${escapeHtml(ev.title)}</div>
+              ${hasLink ? `<div class="meta"><a class="link" href="${escapeHtml(ev.link)}" target="_blank" rel="noopener">Apri Meet</a></div>` : ''}
+            </div>
+          </div>
+        `;
+      });
+    }
+    function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'<').replace(/>/g,'>');}
+    function renderTasks() {
+      const el = document.getElementById('tasks');
+      el.innerHTML = '';
+      TASKS.forEach(t => {
+        el.innerHTML += `
+          <label class="task">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggle('${t.id}', this.checked)" />
+            <span class="label" style="${t.done ? 'color:var(--muted);text-decoration:line-through' : ''}">${escapeHtml(t.text)}</span>
+          </label>
+        `;
+      });
+    }
+    window.toggle = function(id, checked) {
+      const t = TASKS.find(x => x.id === id);
+      if (!t) return;
+      t.done = checked;
+      localStorage.setItem('tasks', JSON.stringify(TASKS));
+      renderTasks();
+    };
+    function loadSaved() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('tasks') || 'null');
+        if (!saved) return;
+        saved.forEach(s => { const t = TASKS.find(x => x.id === s.id); if (t) t.done = s.done; });
+      } catch {}
+    }
+    function footerText() {
+      const now = new Date();
+      const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+      document.getElementById('footer').textContent = 'Lisbona · ' + now.toLocaleDateString('it-IT', opts);
+    }
+    renderEvents();
+    loadSaved();
+    renderTasks();
+    footerText();
+  </script>
+</body>
+</html>
